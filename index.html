@@ -7398,6 +7398,7 @@ function comecarSimulacao(){
   if(estado.modo==="ucl"){iniciarUCL();return}
   if(estado.modo==="manager"){iniciarManager();return}
   if(estado.modo==="batalha"){
+    if(estado.anim2d && typeof abrirAnim2D==="function"){ abrirAnim2D(estado.pais, estado.adv); return; }
     if(estado.penaltisLivre){ abrirEscolhaBatedores(); return; }
     iniciarBatalhaSim();
     return;
@@ -11275,10 +11276,6 @@ function confirmarBatalha(){
   $("titulo-esc").textContent = `${bandeiras[estado.pais]||""} ${estado.pais}  vs  ${bandeiras[estado.adv]||""} ${estado.adv}`;
   $("aviso-lendas").textContent = "Monte sua escalação. Jogadores comprados aparecem aqui.";
   $("grupo-info").style.display = "none";
-  if(estado.anim2d && typeof abrirAnim2D==="function"){
-    abrirAnim2D(estado.pais, estado.adv);
-    return;
-  }
   if(estado.penaltisLivre){
     abrirEscolhaBatedores();
     return;
@@ -29816,7 +29813,7 @@ window.MLS_DATA={"logos": {"Minnesota United": "data:image/png;base64,iVBORw0KGg
 <script id="nws-config">
 // ===== ⚙️ Configurações do NWS 26 • gráficos 3D, escudos e informações do jogo =====
 (function(){
-  var VERSAO = "2.226", DATA_V = "23/12/2026", KEY = "eaConfig";
+  var VERSAO = "2.227", DATA_V = "23/12/2026", KEY = "eaConfig";
   var PAD = { g3d: "alto", escQ: "alta", escT: 100, verTopo: true };
   function ler(){ var c = {}; try{ c = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){} for(var k in PAD) if(c[k] == null) c[k] = PAD[k]; return c; }
   var CFG = ler();
@@ -41447,14 +41444,29 @@ if (typeof module !== "undefined") module.exports = Motor;
     }catch(e){ return []; }
   }
   function forca(t){ try{ if(typeof forcaDe === "function"){ var f = forcaDe(t); if(typeof f === "number" && f > 30 && f < 101) return f; } }catch(e){} return 78; }
-  function nomes11(t){ var n = []; try{ n = nomesTimeCampo(t) || []; }catch(e){} n = n.slice(0, 11); while(n.length < 11) n.push("Camisa " + (n.length + 1)); return n; }
+  function nomes11(t){ var n = [];
+    // seu time: usa a escalação que você montou na tela de escalação
+    try{ if(t === estado.pais && estado.escalacao && Object.keys(estado.escalacao).length > 1 && typeof nomesXIOrdenados === "function"){ var x = nomesXIOrdenados(t) || []; if(x.length >= 11) n = completa(t, x.slice(0, 11)); } }catch(e){}
+    if(n.length < 11){ try{ n = nomesTimeCampo(t) || []; }catch(e){} } n = n.slice(0, 11); while(n.length < 11) n.push("Camisa " + (n.length + 1)); return n; }
+  // seu time: cada jogador na posição do seletor da escalação (o 11º, que o NWS completa, vira o 2º zagueiro)
+  function elencoMeu(t, n){
+    try{
+      if(t !== estado.pais || !estado.escalacao || typeof formacoes === "undefined") return null;
+      var esc = estado.escalacao, f = formacoes[esc._formacao || esc.formacao || "433"] || formacoes["433"], e = {}, usados = {};
+      f.forEach(function(s){ var nm = esc[s.id]; if(nm && !usados[nm]){ usados[nm] = 1; (e[s.t] = e[s.t] || []).push(nm); } });
+      if(!e.GOL) return null;
+      var resto = n.filter(function(x){ return !usados[x]; });
+      if(resto.length) (e.ZAG = e.ZAG || []).push(resto[0]);
+      return e;
+    }catch(_){ return null; }
+  }
   function dados(t){
     var src = escudoImg(t) || bandeiraCanvas(t);
     return carrega(src).then(function(im){
       var k = (window.P3D_KITS || {})[t] || null;
       if(!k && im){ var cs = coresDe(im); var c1 = cs[0] || "#3e63dd", c2 = cs.filter(function(c){ return c !== c1; })[0] || "#ffffff"; k = { cor: c1, calcao: c2, meia: c1, num: "#ffffff" }; }
-      var n = nomes11(t);
-      return { n: t, p: forca(t), b: src || null, k: k, e: { GOL: [n[0]], LAT: [n[1], n[2]], ZAG: [n[3], n[4]], VOL: [n[5]], MEI: [n[6], n[7]], ATA: [n[8], n[9], n[10]] } };
+      var n = nomes11(t), e = elencoMeu(t, n);
+      return { n: t, p: forca(t), b: src || null, k: k, e: e || { GOL: [n[0]], LAT: [n[1], n[2]], ZAG: [n[3], n[4]], VOL: [n[5]], MEI: [n[6], n[7]], ATA: [n[8], n[9], n[10]] } };
     });
   }
 
@@ -41464,9 +41476,11 @@ if (typeof module !== "undefined") module.exports = Motor;
     if(ov){ ov.remove(); ov = null; }
     document.body.style.overflow = "";
     try{ estado.anim2d = false; }catch(e){}
+    textoBotao();
     try{ if(typeof voltarMenu === "function") voltarMenu(); else mostrar("menu"); }catch(e){ try{ mostrar("menu"); }catch(_){} }
   }
   window.abrirAnim2D = function(casa, fora){
+    try{ if(typeof salvarEscalacao === "function" && document.querySelector("#campo select")) salvarEscalacao(); }catch(e){}
     Promise.all([dados(casa), dados(fora)]).then(function(ts){
       var ligas = [{ nome: "NWS 26", pais: "", grupo: "NWS", times: ts }];
       var html = JOGO.replace("/*LIGAS*/", JSON.stringify(ligas).replace(/<\//g, "<\\/"));
@@ -41497,11 +41511,25 @@ if (typeof module !== "undefined") module.exports = Motor;
     b.addEventListener("click", function(ev){ ev.preventDefault(); ev.stopPropagation(); abrirModo(); });
     ref.parentNode.insertBefore(b, ref.nextSibling);
   }
-  // os outros modos desligam o Animation 2D
+  // os outros modos do menu desligam o Animation 2D
   document.addEventListener("click", function(ev){
-    var b = ev.target && ev.target.closest && ev.target.closest(".menu-btn, [id^='btn-']");
-    if(b && b.id !== "btn-anim2d" && b.id !== "btn-batalha-ok" && !(b.closest && b.closest("#batalha-livre"))){ try{ estado.anim2d = false; }catch(e){} }
+    var b = ev.target && ev.target.closest && ev.target.closest(".menu-btn");
+    if(b && b.id !== "btn-anim2d"){ try{ estado.anim2d = false; }catch(e){} textoBotao(); }
   }, true);
+  // tela de escalação: o botão vira "Jogar Animation 2D"
+  var textoOrig = null;
+  function textoBotao(){
+    var bt = document.getElementById("btn-comecar"); if(!bt) return;
+    if(textoOrig === null) textoOrig = bt.textContent;
+    var on = false; try{ on = !!estado.anim2d; }catch(e){}
+    bt.textContent = on ? "🎬 Jogar Animation 2D →" : textoOrig;
+    var av = document.getElementById("aviso-lendas"); if(on && av) av.textContent = "Escolha seus titulares: são eles que entram em campo no Animation 2D Football.";
+  }
+  if(typeof confirmarBatalha === "function"){
+    var conf = confirmarBatalha;
+    confirmarBatalha = function(){ var r = conf.apply(this, arguments); textoBotao(); return r; };
+    window.confirmarBatalha = confirmarBatalha;
+  }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", botao); else botao();
   setTimeout(botao, 1500); setTimeout(botao, 4000);
 })();
