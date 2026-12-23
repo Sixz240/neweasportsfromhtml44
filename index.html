@@ -29816,7 +29816,7 @@ window.MLS_DATA={"logos": {"Minnesota United": "data:image/png;base64,iVBORw0KGg
 <script id="nws-config">
 // ===== ⚙️ Configurações do NWS 26 • gráficos 3D, escudos e informações do jogo =====
 (function(){
-  var VERSAO = "2.225", DATA_V = "23/12/2026", KEY = "eaConfig";
+  var VERSAO = "2.226", DATA_V = "23/12/2026", KEY = "eaConfig";
   var PAD = { g3d: "alto", escQ: "alta", escT: 100, verTopo: true };
   function ler(){ var c = {}; try{ c = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){} for(var k in PAD) if(c[k] == null) c[k] = PAD[k]; return c; }
   var CFG = ler();
@@ -41312,20 +41312,22 @@ if (typeof module !== "undefined") module.exports = Motor;
 
 </script>
 <script id="ligas-batalha-alemanha-portugal">
-// ===== Batalha Livre, Pênaltis e Animation 2D Football: categorias Bundesliga, Liga Portugal e Eredivisie (liberam com 2 títulos) =====
+// ===== Batalha Livre, Pênaltis e Animation 2D Football: categorias Bundesliga, Liga Portugal, Serie A (Itália) e Eredivisie (liberam com 2 títulos) =====
 // Bayern de Munique e Sporting CP saem do Resto do Mundo: agora ficam nas ligas deles.
 (function(){
   var LIGAS = [
     { cat: "alemanha", key: "alemanha", kt: "eaTacasAlemanha", nome: "Bundesliga", flag: "🇩🇪", lista: function(){ return (window.timesAlemanha || []).slice(); } },
     { cat: "portugal", key: "portugal", kt: "eaTacasPortugal", nome: "Liga Portugal", flag: "🇵🇹", lista: function(){ return (window.timesPortugal || []).slice(); } },
+    { cat: "italia", key: "italia", campo: "tacasItalia", kt: "eaTacasItalia", nome: "Serie A", flag: "🇮🇹", lista: function(){ try{ return (window.timesItalia || timesItalia || []).slice(); }catch(e){ return []; } } },
     { cat: "holanda", key: "holanda", kt: "eaTacasHolanda", nome: "Eredivisie", flag: "🇳🇱", lista: function(){ return (window.timesHolanda || []).slice(); } }
   ];
   var SAI_DO_RESTO = ["Bayern de Munique", "Sporting CP"];
-  function titulos(L){ var n = 0; try{ n = Number(localStorage.getItem(L.kt)) || 0; }catch(e){} try{ n = Math.max(n, estado["tacas_" + L.key] || 0); }catch(e){} return n; }
+  function titulos(L){ var n = 0; try{ n = Number(localStorage.getItem(L.kt)) || 0; }catch(e){} try{ n = Math.max(n, estado[L.campo || ("tacas_" + L.key)] || 0); }catch(e){} return n; }
   function liberada(L){ return titulos(L) >= 2; }
   window.bundesligaLiberada = function(){ return liberada(LIGAS[0]); };
   window.ligaPortugalLiberada = function(){ return liberada(LIGAS[1]); };
-  window.eredivisieLiberada = function(){ return liberada(LIGAS[2]); };
+  window.serieAItaliaLiberada = function(){ return liberada(LIGAS[2]); };
+  window.eredivisieLiberada = function(){ return liberada(LIGAS[3]); };
   function porCat(cat){ for(var i = 0; i < LIGAS.length; i++) if(LIGAS[i].cat === cat) return LIGAS[i]; return null; }
 
   var times = window.timesCategoriaBatalha;
@@ -41356,7 +41358,7 @@ if (typeof module !== "undefined") module.exports = Motor;
       if(L){
         document.querySelectorAll(".b14-tab").forEach(function(tab){ tab.classList.toggle("active", tab.dataset.b14Cat === cat); });
         var st = document.getElementById("batalha14-status"), ob = document.getElementById("batalha14-objetivo");
-        if(liberada(L)){ if(st) st.textContent = L.nome + " 2026-27 • escolha um time de cada lado"; if(ob) ob.textContent = "Os 18 clubes da " + L.nome + " com os escudos e elencos da temporada."; }
+        if(liberada(L)){ if(st) st.textContent = L.nome + " 2026-27 • escolha um time de cada lado"; if(ob) ob.textContent = "Os " + L.lista().length + " clubes da " + L.nome + " com os escudos e elencos da temporada."; }
         else{ if(st) st.textContent = "🔒 " + L.nome + " bloqueada"; if(ob) ob.textContent = "Objetivo: ganhe a " + L.nome + " 2 vezes (" + Math.min(2, titulos(L)) + "/2)."; }
       }
       return r;
@@ -41386,7 +41388,7 @@ if (typeof module !== "undefined") module.exports = Motor;
             LIGAS.forEach(function(L){
               if(div.querySelector('[data-liga-bat="' + L.cat + '"]')) return;
               var w = document.createElement("div"); w.setAttribute("data-liga-bat", L.cat);
-              w.innerHTML = cardEspecial(L.flag, L.nome, liberada(L), "Batalha Livre, Pênaltis e Animation 2D Football", "Ganhe a " + L.nome + " 2 vezes para liberar os 18 clubes e seus escudos.", "Progresso: " + Math.min(2, titulos(L)) + "/2");
+              w.innerHTML = cardEspecial(L.flag, L.nome, liberada(L), "Batalha Livre, Pênaltis e Animation 2D Football", "Ganhe a " + L.nome + " 2 vezes para liberar os " + L.lista().length + " clubes e seus escudos.", "Progresso: " + Math.min(2, titulos(L)) + "/2");
               div.appendChild(w);
             });
           }
