@@ -29816,7 +29816,7 @@ window.MLS_DATA={"logos": {"Minnesota United": "data:image/png;base64,iVBORw0KGg
 <script id="nws-config">
 // ===== ⚙️ Configurações do NWS 26 • gráficos 3D, escudos e informações do jogo =====
 (function(){
-  var VERSAO = "2.224", DATA_V = "23/12/2026", KEY = "eaConfig";
+  var VERSAO = "2.225", DATA_V = "23/12/2026", KEY = "eaConfig";
   var PAD = { g3d: "alto", escQ: "alta", escT: 100, verTopo: true };
   function ler(){ var c = {}; try{ c = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){} for(var k in PAD) if(c[k] == null) c[k] = PAD[k]; return c; }
   var CFG = ler();
@@ -41312,18 +41312,20 @@ if (typeof module !== "undefined") module.exports = Motor;
 
 </script>
 <script id="ligas-batalha-alemanha-portugal">
-// ===== Batalha Livre, Pênaltis e Animation 2D Football: categorias Bundesliga e Liga Portugal (liberam com 2 títulos) =====
+// ===== Batalha Livre, Pênaltis e Animation 2D Football: categorias Bundesliga, Liga Portugal e Eredivisie (liberam com 2 títulos) =====
 // Bayern de Munique e Sporting CP saem do Resto do Mundo: agora ficam nas ligas deles.
 (function(){
   var LIGAS = [
     { cat: "alemanha", key: "alemanha", kt: "eaTacasAlemanha", nome: "Bundesliga", flag: "🇩🇪", lista: function(){ return (window.timesAlemanha || []).slice(); } },
-    { cat: "portugal", key: "portugal", kt: "eaTacasPortugal", nome: "Liga Portugal", flag: "🇵🇹", lista: function(){ return (window.timesPortugal || []).slice(); } }
+    { cat: "portugal", key: "portugal", kt: "eaTacasPortugal", nome: "Liga Portugal", flag: "🇵🇹", lista: function(){ return (window.timesPortugal || []).slice(); } },
+    { cat: "holanda", key: "holanda", kt: "eaTacasHolanda", nome: "Eredivisie", flag: "🇳🇱", lista: function(){ return (window.timesHolanda || []).slice(); } }
   ];
   var SAI_DO_RESTO = ["Bayern de Munique", "Sporting CP"];
   function titulos(L){ var n = 0; try{ n = Number(localStorage.getItem(L.kt)) || 0; }catch(e){} try{ n = Math.max(n, estado["tacas_" + L.key] || 0); }catch(e){} return n; }
   function liberada(L){ return titulos(L) >= 2; }
   window.bundesligaLiberada = function(){ return liberada(LIGAS[0]); };
   window.ligaPortugalLiberada = function(){ return liberada(LIGAS[1]); };
+  window.eredivisieLiberada = function(){ return liberada(LIGAS[2]); };
   function porCat(cat){ for(var i = 0; i < LIGAS.length; i++) if(LIGAS[i].cat === cat) return LIGAS[i]; return null; }
 
   var times = window.timesCategoriaBatalha;
