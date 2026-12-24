@@ -29815,7 +29815,7 @@ window.MLS_DATA={"logos": {"Minnesota United": "data:image/png;base64,iVBORw0KGg
 <script id="nws-config">
 // ===== ⚙️ Configurações do NWS 26 • gráficos 3D, escudos e informações do jogo =====
 (function(){
-  var VERSAO = "2.231", DATA_V = "23/12/2026", KEY = "eaConfig";
+  var VERSAO = "2.232", DATA_V = "24/12/2026", KEY = "eaConfig";
   var PAD = { g3d: "alto", escQ: "alta", escT: 100, verTopo: true };
   function ler(){ var c = {}; try{ c = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){} for(var k in PAD) if(c[k] == null) c[k] = PAD[k]; return c; }
   var CFG = ler();
@@ -41679,7 +41679,7 @@ if (typeof module !== "undefined") module.exports = Motor;
   function passes(s){
     var x = s.p[s.bola], out = [];
     [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function(d){
-      for(var k = 1; k <= 5; k++){ var c = x.c + d[0] * k, r = x.r + d[1] * k; if(!dentro(c, r)) break; var o = em(s, c, r); if(o < 0) continue; if(s.p[o].t === x.t) out.push(o); break; }
+      for(var k = 1; k <= (x.k === "GOL" ? 9 : 5); k++){ var c = x.c + d[0] * k, r = x.r + d[1] * k; if(!dentro(c, r)) break; var o = em(s, c, r); if(o < 0) continue; if(s.p[o].t === x.t) out.push(o); break; }
     });
     return out;
   }
@@ -41706,6 +41706,8 @@ if (typeof module !== "undefined") module.exports = Motor;
   }
   function acoes(s){
     var out = [];
+    // goleiro com a bola tem que tocar (não pode ficar segurando)
+    if(s.p[s.bola].t === s.vez && s.p[s.bola].k === "GOL"){ passes(s).forEach(function(o){ out.push({ tipo: "passe", i: s.bola, para: o }); }); if(out.length) return out; }
     for(var i = 0; i < s.p.length; i++) if(s.p[i].t === s.vez) destinos(s, i).forEach(function(d){ out.push({ tipo: d[2], i: i, c: d[0], r: d[1] }); });
     if(s.p[s.bola].t === s.vez){
       passes(s).forEach(function(o){ out.push({ tipo: "passe", i: s.bola, para: o }); });
@@ -41811,7 +41813,7 @@ if (typeof module !== "undefined") module.exports = Motor;
     ov.innerHTML = topo("⚽♟️ Futebol Xadrez", false) + '<div class="fx-wrap"><div class="fx-card"><b>1. Escolha seu time</b><div class="fx-leg">Só aparecem os times que você já liberou na Batalha Livre.</div>' +
       '<input class="fx-busca" id="fx-busca" placeholder="Procurar time ou seleção..."><div class="fx-times" id="fx-lista"></div></div>' +
       '<div class="fx-card fx-leg"><b>Como joga:</b> 6 peças de cada lado. 🧤 Goleiro anda 1 casa (só na área) • 🛡️ Zagueiro reto até 2 • 🎯 Meia em L, como o cavalo • ⚡ Atacante na diagonal até 3 ou reto 1.<br>' +
-      'Na sua vez faça UMA coisa: andar, tocar a bola (linha reta livre até 5 casas, 🔵), roubar a bola de quem está com ela (🔴), driblar pulando um adversário colado se a casa de trás estiver livre (🟣) ou chutar do campo de ataque numa linha livre até o gol (🟡). Goleiro na linha defende, mas chute cruzado de perto (até 3 casas do gol) entra no canto. Quem acabou de roubar ou driblar não pode ser desarmado na jogada seguinte. Ganha quem fizer ' + MAX_GOLS + ' gols ou estiver na frente depois de ' + MAX_JOG + ' jogadas de cada um.</div>' +
+      'Na sua vez faça UMA coisa: andar, tocar a bola (linha reta livre até 5 casas, 🔵), roubar a bola de quem está com ela (🔴), driblar pulando um adversário colado se a casa de trás estiver livre (🟣) ou chutar do campo de ataque numa linha livre até o gol (🟡). Goleiro com a bola tem que tocar na hora (até 9 casas). Goleiro na linha defende, mas chute cruzado de perto (até 3 casas do gol) entra no canto. Quem acabou de roubar ou driblar não pode ser desarmado na jogada seguinte. Ganha quem fizer ' + MAX_GOLS + ' gols ou estiver na frente depois de ' + MAX_JOG + ' jogadas de cada um.</div>' +
       (BOTS.some(function(b){ return d[b.id]; }) ? '<div class="fx-card fx-leg">Seu recorde: ' : '<div class="fx-card fx-leg" style="display:none">') + BOTS.filter(function(b){ return d[b.id]; }).map(function(b){ var r = d[b.id]; return b.nome + " " + r.v + "V " + r.e + "E " + r.d + "D"; }).join(" • ") + '</div></div>';
     ov.querySelector("#fx-volta").onclick = fechar;
     var box = ov.querySelector("#fx-lista"), busca = ov.querySelector("#fx-busca");
@@ -41896,7 +41898,7 @@ if (typeof module !== "undefined") module.exports = Motor;
     }
     linhaGol(0);
     h += '</div><div class="fx-leg">Jogada ' + Math.min(MAX_JOG, Math.floor(s.n / 2) + 1) + "/" + MAX_JOG + " • " + (P.fim ? "Fim de jogo" : P.pensando ? J.bot.nome + " pensando..." : s.vez === 0 ? "Sua vez: toque numa peça sua" : "Vez do bot") +
-      '<br>⚪ andar • 🔴 roubar • 🟣 driblar • 🔵 tocar • 🟡 chutar (toque no gol)</div>' + (P.fim ? '<button class="fx-b" id="fx-de-novo" style="width:100%">Jogar de novo</button> <button class="fx-b sec" id="fx-outro" style="width:100%;margin-top:.4rem">Trocar time ou bot</button>' : "") + "</div>";
+      (P.s && P.s.vez === 0 && P.s.p[P.s.bola].t === 0 && P.s.p[P.s.bola].k === "GOL" && !P.fim ? '<br><b style="color:#ffd23f">🧤 Seu goleiro está com a bola: toque nele e passe para um companheiro.</b>' : '') + '<br>⚪ andar • 🔴 roubar • 🟣 driblar • 🔵 tocar • 🟡 chutar (toque no gol)</div>' + (P.fim ? '<button class="fx-b" id="fx-de-novo" style="width:100%">Jogar de novo</button> <button class="fx-b sec" id="fx-outro" style="width:100%;margin-top:.4rem">Trocar time ou bot</button>' : "") + "</div>";
     var falaTxt = ov.querySelector("#fx-fala div") ? ov.querySelector("#fx-fala div").textContent : "";
     ov.innerHTML = h;
     ov.querySelector("#fx-fala div").textContent = falaTxt;
