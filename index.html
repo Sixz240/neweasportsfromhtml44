@@ -41656,13 +41656,15 @@ if (typeof module !== "undefined") module.exports = Motor;
   function frente(t){ return t === 0 ? 1 : -1; }
   function destinos(s, i){
     var x = s.p[i], out = [], dirs, max;
-    function tenta(c, r){ if(!dentro(c, r)) return false; if(x.k === "GOL" && !naArea(x.t, c, r)) return false; var o = em(s, c, r); if(o < 0){ out.push([c, r, "anda"]); return true; } if(s.p[o].t !== x.t && s.bola === o && s.prot !== o && s.p[o].k !== "GOL" && recuo(s, o)) out.push([c, r, "rouba"]); return false; }
+    function tenta(c, r){ if(!dentro(c, r)) return false; if(x.k === "GOL" && !naArea(x.t, c, r)) return false; var o = em(s, c, r); if(o < 0){ out.push([c, r, "anda"]); return true; } return false; }
     if(x.k === "GOL"){ for(var dc = -1; dc <= 1; dc++) for(var dr = -1; dr <= 1; dr++) if(dc || dr) tenta(x.c + dc, x.r + dr); }
     else if(x.k === "MEI"){ [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(function(d){ tenta(x.c + d[0], x.r + d[1]); }); }
     else{
       if(x.k === "ZAG"){ dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]; max = 2; } else { dirs = [[1, 1], [-1, 1], [1, -1], [-1, -1]]; max = 3; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){ tenta(x.c + d[0], x.r + d[1]); }); }
       dirs.forEach(function(d){ for(var k = 1; k <= max; k++) if(!tenta(x.c + d[0] * k, x.r + d[1] * k)) break; });
     }
+    // roubo: qualquer jogador colado em quem está com a bola (menos o goleiro) pode roubar
+    if(s.bola !== i){ var bb = s.p[s.bola]; if(bb.t !== x.t && bb.k !== "GOL" && s.prot !== s.bola && Math.abs(bb.c - x.c) <= 1 && Math.abs(bb.r - x.r) <= 1) out.push([bb.c, bb.r, "rouba"]); }
     // drible: quem tem a bola pula um adversário colado se a casa de trás estiver livre
     if(s.bola === i && x.k !== "GOL") [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(function(d){
       var o = em(s, x.c + d[0], x.r + d[1]), c2 = x.c + 2 * d[0], r2 = x.r + 2 * d[1];
@@ -41718,8 +41720,8 @@ if (typeof module !== "undefined") module.exports = Motor;
   // aplica uma ação; devolve { s, ev } (ev: "gol", "defesa", "bloqueio", "rouba", "passe", "anda")
   function aplica(s0, a){
     var s = clona(s0), x = s.p[a.i], ev = a.tipo;
-    if(a.tipo === "anda" || a.tipo === "drible"){ x.c = a.c; x.r = a.r; if(a.tipo === "drible") s.prot = a.i; }
-    else if(a.tipo === "rouba"){ var o = em(s, a.c, a.r), rc = recuo(s, o); s.p[o].c = rc[0]; s.p[o].r = rc[1]; x.c = a.c; x.r = a.r; s.bola = a.i; s.prot = a.i; }
+    if(a.tipo === "anda" || a.tipo === "drible"){ x.c = a.c; x.r = a.r; }
+    else if(a.tipo === "rouba"){ var o = em(s, a.c, a.r), rc = recuo(s, o) || [x.c, x.r]; s.p[o].c = rc[0]; s.p[o].r = rc[1]; x.c = a.c; x.r = a.r; s.bola = a.i; s.prot = a.i; }
     else if(a.tipo === "passe"){ s.bola = a.para; }
     else if(a.tipo === "chute"){
       if(a.ch.res === "gol"){ s.g[x.t]++; s.n++; var ns = recomeca(s, 1 - x.t); return { s: ns, ev: "gol", lado: x.t }; }
@@ -41793,7 +41795,7 @@ if (typeof module !== "undefined") module.exports = Motor;
     '#fx-ov .fx-c.gol{background:repeating-linear-gradient(45deg,#e6edf3 0 3px,#9aa4ad 3px 6px);aspect-ratio:2/1}#fx-ov .fx-c.nada{background:transparent;aspect-ratio:2/1}' +
     '#fx-ov .fx-p{width:100%;height:100%;position:relative;display:flex;justify-content:center;z-index:1}#fx-ov .fx-p svg{height:108%;width:auto;margin-top:-16%;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.45))}' +
     '#fx-ov .fx-p i{position:absolute;left:-6%;right:-6%;bottom:-2px;text-align:center;font-style:normal;font-size:.47rem;font-weight:800;color:#fff;background:rgba(0,0,0,.62);border-radius:4px;padding:1px 1px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#fx-ov .fx-p .bl{position:absolute;right:-2px;bottom:9px;font-size:13px}' +
-    '#fx-ov .fx-c.sel .fx-p svg{filter:drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 3px #ffd23f)}#fx-ov .fx-c .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(255,255,255,.65)}#fx-ov .fx-c .dot.rouba{background:#ff4d4f;width:70%;height:70%;opacity:.55}' +
+    '#fx-ov .fx-c.sel .fx-p svg{filter:drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 3px #ffd23f)}#fx-ov .fx-c .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(255,255,255,.65)}#fx-ov .fx-c.alvoRoubo{background:#ff3b3b !important;box-shadow:inset 0 0 0 3px #fff;animation:fxPisca .7s infinite alternate}@keyframes fxPisca{to{background:#a31515}}#fx-ov .fx-c.podeRoubar .fx-p svg{filter:drop-shadow(0 0 4px #ff3b3b) drop-shadow(0 0 4px #ff3b3b)}#fx-ov .fx-c .dot.rouba{background:#ff4d4f;width:70%;height:70%;opacity:.55}' +
     '#fx-ov .fx-c .dot.drible{background:#b46cff;width:70%;height:70%;opacity:.6}#fx-ov .fx-c .dot.passe{background:#4dabf7;width:70%;height:70%;opacity:.55}#fx-ov .fx-c .dot.chute{background:#ffd23f;width:60%;height:60%;opacity:.85}#fx-ov .fx-c.ult{box-shadow:inset 0 0 0 3px rgba(255,210,63,.6)}' +
     '#fx-ov .fx-leg{font-size:.78rem;opacity:.8;margin:.4rem 0;line-height:1.35}#fx-ov .fx-msg{text-align:center;font-weight:900;min-height:1.4em;margin:.3rem 0;color:#ffd23f}';
 
@@ -41813,7 +41815,7 @@ if (typeof module !== "undefined") module.exports = Motor;
     ov.innerHTML = topo("⚽♟️ Futebol Xadrez", false) + '<div class="fx-wrap"><div class="fx-card"><b>1. Escolha seu time</b><div class="fx-leg">Só aparecem os times que você já liberou na Batalha Livre.</div>' +
       '<input class="fx-busca" id="fx-busca" placeholder="Procurar time ou seleção..."><div class="fx-times" id="fx-lista"></div></div>' +
       '<div class="fx-card fx-leg"><b>Como joga:</b> 6 peças de cada lado. 🧤 Goleiro anda 1 casa (só na área) • 🛡️ Zagueiro reto até 2 • 🎯 Meia em L, como o cavalo • ⚡ Atacante na diagonal até 3 ou reto 1.<br>' +
-      'Na sua vez faça UMA coisa: andar, tocar a bola (linha reta livre até 5 casas, 🔵), roubar a bola de quem está com ela (🔴), driblar pulando um adversário colado se a casa de trás estiver livre (🟣) ou chutar do campo de ataque numa linha livre até o gol (🟡). Goleiro com a bola tem que tocar na hora (até 9 casas). Goleiro na linha defende, mas chute cruzado de perto (até 3 casas do gol) entra no canto. Quem acabou de roubar ou driblar não pode ser desarmado na jogada seguinte. Ganha quem fizer ' + MAX_GOLS + ' gols ou estiver na frente depois de ' + MAX_JOG + ' jogadas de cada um.</div>' +
+      'Na sua vez faça UMA coisa: andar, tocar a bola (linha reta livre até 5 casas, 🔵), roubar a bola: qualquer jogador seu colado (do lado ou na diagonal) em quem está com ela rouba (🔴); quem acabou de roubar fica protegido 🛡️ por uma jogada, driblar pulando um adversário colado se a casa de trás estiver livre (🟣) ou chutar do campo de ataque numa linha livre até o gol (🟡). Goleiro com a bola tem que tocar na hora (até 9 casas). Goleiro na linha defende, mas chute cruzado de perto (até 3 casas do gol) entra no canto. Ganha quem fizer ' + MAX_GOLS + ' gols ou estiver na frente depois de ' + MAX_JOG + ' jogadas de cada um.</div>' +
       (BOTS.some(function(b){ return d[b.id]; }) ? '<div class="fx-card fx-leg">Seu recorde: ' : '<div class="fx-card fx-leg" style="display:none">') + BOTS.filter(function(b){ return d[b.id]; }).map(function(b){ var r = d[b.id]; return b.nome + " " + r.v + "V " + r.e + "E " + r.d + "D"; }).join(" • ") + '</div></div>';
     ov.querySelector("#fx-volta").onclick = fechar;
     var box = ov.querySelector("#fx-lista"), busca = ov.querySelector("#fx-busca");
@@ -41888,17 +41890,19 @@ if (typeof module !== "undefined") module.exports = Motor;
       var o = em(s, c, r), cls = "fx-c " + ((r + c) % 2 ? "a" : "b") + ((naArea(0, c, r) || naArea(1, c, r)) ? " area" : "");
       if(P.ult && P.ult.some(function(q){ return q[0] === c && q[1] === r; })) cls += " ult";
       if(o >= 0 && o === P.sel) cls += " sel";
+      if(o >= 0 && s.vez === 0 && !P.fim && s.p[o].t === 0 && destinos(s, o).some(function(d){ return d[2] === "rouba"; })) cls += " podeRoubar";
       var ins = "";
-      if(o >= 0){ var x = s.p[o]; ins = '<div class="fx-p">' + boneco(x, P.cor[x.t]) + "<i>" + esc(curto(nomeDe(o))) + "</i>" + (s.bola === o ? '<span class="bl">⚽</span>' : "") + "</div>"; }
+      if(o >= 0){ var x = s.p[o]; ins = '<div class="fx-p">' + boneco(x, P.cor[x.t]) + "<i>" + esc(curto(nomeDe(o))) + "</i>" + (s.bola === o ? '<span class="bl">⚽</span>' : "") + (s.prot === o && s.bola === o ? '<span class="bl" style="left:0;right:auto">🛡️</span>' : "") + "</div>"; }
       var a = P.alvos.filter(function(q){ return (q.tipo === "anda" || q.tipo === "rouba" || q.tipo === "drible") && q.c === c && q.r === r; })[0];
       var pa = P.alvos.filter(function(q){ return q.tipo === "passe" && s.p[q.para].c === c && s.p[q.para].r === r; })[0];
       if(a) ins += '<span class="dot ' + (a.tipo === "anda" ? "" : a.tipo) + '"></span>';
       if(pa) ins += '<span class="dot passe"></span>';
+      if(a && a.tipo === "rouba") cls += " alvoRoubo";
       h += '<div class="' + cls + '" data-c="' + c + '" data-r="' + r + '">' + ins + "</div>";
     }
     linhaGol(0);
     h += '</div><div class="fx-leg">Jogada ' + Math.min(MAX_JOG, Math.floor(s.n / 2) + 1) + "/" + MAX_JOG + " • " + (P.fim ? "Fim de jogo" : P.pensando ? J.bot.nome + " pensando..." : s.vez === 0 ? "Sua vez: toque numa peça sua" : "Vez do bot") +
-      (P.s && P.s.vez === 0 && P.s.p[P.s.bola].t === 0 && P.s.p[P.s.bola].k === "GOL" && !P.fim ? '<br><b style="color:#ffd23f">🧤 Seu goleiro está com a bola: toque nele e passe para um companheiro.</b>' : '') + '<br>⚪ andar • 🔴 roubar • 🟣 driblar • 🔵 tocar • 🟡 chutar (toque no gol)</div>' + (P.fim ? '<button class="fx-b" id="fx-de-novo" style="width:100%">Jogar de novo</button> <button class="fx-b sec" id="fx-outro" style="width:100%;margin-top:.4rem">Trocar time ou bot</button>' : "") + "</div>";
+      (P.s && P.s.vez === 0 && !P.fim && P.s.p[P.s.bola].t === 1 ? (P.s.p.some(function(q, k){ return q.t === 0 && destinos(P.s, k).some(function(d){ return d[2] === "rouba"; }); }) ? '<br><b style="color:#ff6b6b">🔴 Dá para roubar! Toque no seu jogador com brilho vermelho e depois no adversário com a bola.</b>' : P.s.prot === P.s.bola ? '<br><b style="color:#9cf">🛡️ Ele acabou de roubar a bola: na próxima jogada já dá para roubar dele.</b>' : '<br><b style="color:#ffd23f">Para roubar: chegue com um jogador seu numa casa colada (do lado ou na diagonal) de quem está com a bola.</b>') : '') + (P.s && P.s.vez === 0 && P.s.p[P.s.bola].t === 0 && P.s.p[P.s.bola].k === "GOL" && !P.fim ? '<br><b style="color:#ffd23f">🧤 Seu goleiro está com a bola: toque nele e passe para um companheiro.</b>' : '') + '<br>⚪ andar • 🔴 roubar • 🟣 driblar • 🔵 tocar • 🟡 chutar (toque no gol)</div>' + (P.fim ? '<button class="fx-b" id="fx-de-novo" style="width:100%">Jogar de novo</button> <button class="fx-b sec" id="fx-outro" style="width:100%;margin-top:.4rem">Trocar time ou bot</button>' : "") + "</div>";
     var falaTxt = ov.querySelector("#fx-fala div") ? ov.querySelector("#fx-fala div").textContent : "";
     ov.innerHTML = h;
     ov.querySelector("#fx-fala div").textContent = falaTxt;
